@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { Script } from "node:vm";
 import { makeMockCli, prepareMockCli, removeMockCliDir } from "./helpers/mock-cli.ts";
 import { readAsideProgram } from "../src/aside-program.ts";
-import { scriptRefusals } from "./helpers/snapshot-chat.ts";
+import { longPrompt, scriptRefusals } from "./helpers/snapshot-chat.ts";
 
 beforeAll(prepareMockCli, 120_000);
 
@@ -240,6 +240,7 @@ test.each(cases)("fails closed when $scenario", async ({ accounts, visible, afte
           getAttribute: () => "Google Account: Example (" + ((sends ? afterSend : visible[checks++]) ?? email) + ")",
         }),
         getByRole: () => ({ waitFor: () => {}, fill: () => { fillsObserved++; } }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: () => { closed++; },
@@ -366,6 +367,7 @@ test.each([
         getAttribute: () => "Google Account: Example (" + email + ")",
       }),
       getByRole: () => ({ waitFor: () => {}, fill: () => {} }),
+      keyboard: { insertText: () => {} },
     }),
     closeTab: () => { closed++; },
   };
@@ -468,6 +470,7 @@ test.each([
           getAttribute: () => "Google Account: Example (" + email + ")",
         }),
         getByRole: () => ({ waitFor: () => {}, fill: () => {} }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: () => {
@@ -517,6 +520,7 @@ test.each([
           },
         }),
         getByRole: () => ({ waitFor: () => {}, fill: () => {} }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: () => {
@@ -556,6 +560,7 @@ test("opens one chat tab at the account's chat root per request and moves no tab
           getAttribute: () => "Google Account: Example (" + email + ")",
         }),
         getByRole: () => ({ waitFor: () => {}, fill: () => {} }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: () => {},
@@ -677,6 +682,7 @@ async function renderedReply(root: FakeElement): Promise<string> {
           getAttribute: () => "Google Account: Example (" + email + ")",
         }),
         getByRole: () => ({ waitFor: () => {}, fill: () => {} }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: () => {},
@@ -756,6 +762,7 @@ test.each([
           getAttribute: () => "Google Account: Example (" + email + ")",
         }),
         getByRole: () => ({ waitFor: () => {}, fill: () => {} }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: () => {},
@@ -979,6 +986,7 @@ function resendPage({ allowResend = true, minSendIntervalMs = 0, sendAt = 0, ove
             readyAt = now + readyDelay;
           },
         }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: (tab: { id: string }) => {
@@ -2356,6 +2364,7 @@ function pickerPage({
             onFill?.(id);
           },
         }),
+        keyboard: { insertText: () => {} },
       };
     },
     closeTab: (tab: { id: string }) => {
@@ -2409,6 +2418,11 @@ type HistoryFixture = {
   readonly afterFill?: PickerSelectionChange;
   readonly userTurn?: (prompt: string) => FakeElement;
   readonly prompt?: string;
+  // Aside 2.26.1208's fill: all but the last character, then the last one typed
+  // at a caret this many characters short of the end, as Quill left it.
+  readonly twoStepFill?: { readonly caretBack: number };
+  // The composer's text when the chat opens, as a draft left from earlier work.
+  readonly staleDraft?: string;
   // false: the document has no Navigation API.
   readonly navigation?: false;
   // Chat links the document shows, such as Gemini's saved-chat sidebar.
@@ -2450,7 +2464,7 @@ function historyView(fields: HistoryView): HistoryView {
 }
 
 function historyPage(options: HistoryFixture = {}) {
-  const view = historyView({ href: savedRoot, email, prompt: "", attached: true, replaced: false, answered: true, sendEnabled: true, sendVisible: true, challenge: false });
+  const view = historyView({ href: savedRoot, email, prompt: options.staleDraft ?? "", attached: true, replaced: false, answered: true, sendEnabled: true, sendVisible: true, challenge: false });
   let nextDocumentAccount: string | undefined;
   let failOpenedRead = options.failOpenedModeRead;
   let afterSavedMode = options.onSavedModeRead;
@@ -2686,8 +2700,16 @@ function historyPage(options: HistoryFixture = {}) {
         return tab.locator(selector);
       },
       getByRole: () => ({ ...role, evaluate,
-        fill(value: string) { view.prompt = value; role.fill(value); },
+        fill(value: string) {
+          const step = value ? options.twoStepFill : undefined;
+          const typed = value.slice(0, -1);
+          const caret = typed.length - (step?.caretBack ?? 0);
+          view.prompt = step ? typed.slice(0, caret) + value.slice(-1) + typed.slice(caret) : value;
+          role.fill(value);
+          if (view.prompt !== value) throw new Error("Fill did not set the expected contenteditable value");
+        },
       }),
+      keyboard: { insertText(text: string) { view.prompt += text; } },
     };
   };
   return { ...page, state, transcript, view, tabs, historyWaits,
@@ -2718,6 +2740,27 @@ test.each([true, false])("sends a multiline draft and emits only its new turn wi
   expect(page.trace.sends).toEqual([fresh ? primary.id : quick.id]);
   expect(page.trace.closed.at(-1)).toBe((fresh ? "tab-1 " : "tab-2 ") + primary.id);
 });
+
+// Aside 2.26.1208's fill typed the last character where Quill had left the
+// caret, short of the end. The request that failed had 24,574 characters on
+// 373 lines; a draft left in the composer must not survive either.
+const shortMultiline = 'First line\n\n  indented line\n```tool_call\n{"nonce": "gm-1"}\n```\nLast line.';
+test.each([
+  { shape: "a short multiline prompt", prompt: shortMultiline, caretBack: 20 },
+  { shape: "a 24,574-character, 373-line prompt", prompt: longPrompt("Last line."), caretBack: 368 },
+  { shape: "a multiline prompt over an earlier draft", prompt: shortMultiline, caretBack: 20, staleDraft: "An earlier draft.\n\nIt has two lines." },
+].flatMap(entry => [true, false].map(fresh => ({ ...entry, fresh }))))(
+  "enters $shape whole when Aside's fill would type its last character short of the end (fresh $fresh)",
+  async ({ prompt, caretBack, staleDraft, fresh }) => {
+    const page = historyPage({ fresh, prompt, staleDraft, twoStepFill: { caretBack } });
+    await runPage(page.state);
+    const replies = page.trace.frames.filter(frame => frame.startsWith("GEMINATION_REPLY/1 "));
+    expect(replies.map(frame => JSON.parse(frame.slice("GEMINATION_REPLY/1 ".length)))).toEqual([
+      { text: "new answer", conversation: { id: savedId, turns: fresh ? 1 : 2 } },
+    ]);
+    expect({ draft: page.view.prompt, sends: page.trace.sends }).toEqual({ draft: prompt, sends: [fresh ? primary.id : quick.id] });
+  },
+);
 
 test.each([
   { options: { includeConversation: true }, nextAccount: email, error: "conversation_mismatch" },
@@ -3558,6 +3601,7 @@ test.each(["another prompt", "fixture report", "fixture"])("reads a plain reques
         getAttribute: () => label,
       }),
       getByRole: () => ({ waitFor: () => {}, fill: () => {} }),
+      keyboard: { insertText: () => {} },
     }),
     closeTab: () => {},
   };
