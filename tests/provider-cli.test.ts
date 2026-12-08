@@ -419,7 +419,10 @@ test.if(windowsAdmin)("a Chromium gateway on Windows accepts a profile at the ro
   const letter = ["V:", "W:", "X:", "Y:", "Z:"].find(drive => !existsSync(drive + "\\"));
   expect(letter).toBeDefined();
   const drive = letter ?? "V:";
-  const image = join(root, "data.vhdx");
+  // Detaching by the short (8.3) path of the runner's temporary folder
+  // reported the disk as already detached and left it attached, so both
+  // diskpart runs name the image by its long path.
+  const image = join(realpathSync.native(root), "data.vhdx");
   const diskpart = (name: string, commands: readonly string[]) => {
     const script = join(root, name);
     writeFileSync(script, commands.join("\r\n") + "\r\n");
