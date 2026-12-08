@@ -28,7 +28,8 @@ const windowsAdmin = process.platform === "win32" && (process.env.CI === "true" 
   [join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"), "/groups", "/fo", "csv", "/nh"], { stdout: "pipe", stderr: "ignore" }).stdout.toString()));
 
 let root: string;
-beforeEach(() => { root = realpathSync(mkdtempSync(join(tmpdir(), "gemination-provider-cli-"))); });
+// By its long name, as Windows opens it: the runner's temporary folder has a short (8.3) name.
+beforeEach(() => { root = realpathSync.native(mkdtempSync(join(tmpdir(), "gemination-provider-cli-"))); });
 afterEach(() => removeMockCliDir(root));
 
 function run(args: readonly string[], key = "", env: Readonly<Record<string, string | undefined>> = {}) {
@@ -501,7 +502,7 @@ test.if(process.platform === "win32")("a Chromium gateway on Windows checks the 
   });
   expect(existsSync(join(exposed, "profile"))).toBe(false);
   // The browser gets the folder that was checked, not the junction, so a junction changed afterwards cannot move it.
-  expect([join(own, "profile"), join(realpathSync.native(own), "profile")]).toContain(readFileSync(report, "utf8"));
+  expect(readFileSync(report, "utf8")).toBe(join(own, "profile"));
 }, 30_000);
 
 // Reaching this computer's administrative share needs an elevated process, as attaching a disk does.
