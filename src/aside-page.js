@@ -1629,6 +1629,18 @@ function deferSubmit(frame) {
   return false;
 }
 
+// Aside 2.26.1208's fill inserts all but the last character and then types the
+// last one at the caret. After a long multiline insert, Gemini's Quill editor
+// leaves the caret short of the end, so that character lands inside the text
+// and Aside refuses the draft. Clear the editor with fill(""), then insert the
+// whole prompt as one text input at the caret. The draft checks before Send
+// compare every line. A dedicated Chromium profile's fill inserts it once.
+async function enterPrompt(editor, chat, deadline) {
+  if (request.dedicatedProfile) return beforeDeadline(timeout => editor.fill(request.prompt, { timeout }), deadline, chat);
+  await beforeDeadline(timeout => editor.fill("", { timeout }), deadline, chat);
+  await withinDeadline(() => chat.keyboard.insertText(request.prompt), deadline);
+}
+
 async function prepareDraft(editor) {
   models = undefined;
   if (wanted || request.defaultModeId) {
@@ -1661,7 +1673,7 @@ async function prepareDraft(editor) {
     const expected = savedHref ?? tab.url();
     await withinDeadline(() => snapshotAction(tab, { selector: snapshotEditor, role: "textbox" }, "fill", expected, actionDeadline));
     snapshotRequire(await snapshotTextMatches(tab.locator(snapshotEditor), ":scope > *", request.prompt, actionDeadline));
-  } else await beforeDeadline(timeout => editor.fill(request.prompt, { timeout }));
+  } else await enterPrompt(editor, tab, actionDeadline);
   step = "verify_account_after_fill";
   await verifyAccount(true);
   if (wanted) {
