@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: ../security/policy
+    about: Do not file security issues publicly — use private vulnerability reporting (see SECURITY.md).
+  - name: Contributing guide
+    url: ../blob/main/CONTRIBUTING.md
+    about: Setup, tests, and commit conventions before opening a PR.
