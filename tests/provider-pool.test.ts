@@ -283,9 +283,9 @@ test("real pool-status CLI authenticates, strips private fields and refuses redi
   } finally { server.stop(true); }
 }, 30_000);
 
-test("real CLI bootstrap starts the Go pool, authenticates status and cleans up its owned process", async () => {
-  const go = Bun.which("go");
-  if (!go) throw new Error("This integration test requires the existing Go toolchain.");
+const goToolchain = Bun.which("go");
+test.skipIf(!goToolchain)("real CLI bootstrap starts the Go pool, authenticates status and cleans up its owned process", async () => {
+  const go = goToolchain!;
   const directory = join(root, "provider");
   mkdirSync(directory, { mode: 0o700 });
   const binary = join(directory, browserFilename);
