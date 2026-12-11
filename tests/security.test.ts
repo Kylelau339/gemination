@@ -36,8 +36,10 @@ function canCreateSymlink(parent: string): boolean {
   try {
     symlinkSync(join(probe, "target"), join(probe, "link"));
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    // Only a refused privilege means the host cannot create symlinks.
+    if ((error as NodeJS.ErrnoException).code === "EPERM") return false;
+    throw error;
   } finally {
     rmSync(probe, { recursive: true, force: true });
   }
