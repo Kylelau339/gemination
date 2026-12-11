@@ -11,9 +11,10 @@ model gateway. This guide explains how to set up, test, and submit changes.
 - **Go** (only for the browser-gateway tests in
   `providers/gemini-web2api-go/browser/`; CI installs it automatically)
 - **Rust / Cargo** to build the `crates/rotation-core/` sidecar, which the
-  Bun suite needs. Run `bun run core:build` once before the first
-  `bun test tests`: the suite can build it on first use, but a cold build can
-  outlast a test's 5 s limit. CI builds it before the suite.
+  Bun suite needs. Run `bun run core:build` before the first `bun test tests`
+  and again after changing `crates/rotation-core/`: the suite can build it on
+  first use, but a cold build can outlast a test's 5 s limit, and the suite
+  keeps using a binary it already built. CI builds it before the suite.
 - A Chromium-family browser (Chrome, Edge, Brave, or Chromium) — needed only
   for the browser-driven tests; see "Running the tests" below.
 

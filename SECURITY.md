@@ -13,7 +13,8 @@ Please reproduce issues against the latest release or `main` before reporting.
 Instead, report it privately through GitHub's private vulnerability
 reporting: [open a private report](https://github.com/remorser58/gemination/security/advisories/new)
 (the repository's security tab, **Report a vulnerability**) and fill in the
-advisory form. Only you and the repository's maintainers can see the report.
+advisory form. Until the advisory is published, only you, the repository's
+maintainers and anyone they add to the advisory can see the report.
 
 Please include:
 
