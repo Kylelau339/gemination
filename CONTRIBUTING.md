@@ -26,22 +26,24 @@ bun install --frozen-lockfile
 
 ```sh
 bun run typecheck   # tsc --noEmit
-bun test tests      # the full Bun suite (22+ test files under tests/)
+bun test tests      # the full Bun suite
 ```
 
 Notes for local runs:
 
-- Some tests launch a real browser. Set `GEMINATION_TEST_BROWSERS` to pick
-  which products to exercise, e.g. `GEMINATION_TEST_BROWSERS=chrome` or
-  `GEMINATION_TEST_BROWSERS=chrome,edge` on Windows. CI sets this to
-  `chrome` (macOS/Linux) or `chrome,edge` (Windows).
+- Some tests launch a real browser. Without `GEMINATION_TEST_BROWSERS` they
+  use every installed Chrome, Edge, Brave or Chromium. Set it to pick the
+  products, e.g. `GEMINATION_TEST_BROWSERS=chrome` or
+  `GEMINATION_TEST_BROWSERS=chrome,edge`; a product it names must be
+  installed. CI sets it to `chrome` (macOS/Linux) or `chrome,edge` (Windows).
 - On Windows, creating symlinks requires Developer Mode or an elevated
-  shell; a few security tests will fail with `EPERM` otherwise. Enable
-  **Settings → Privacy & security → For developers → Developer Mode**, or
-  run the tests from an elevated terminal.
-- `tests/provider-pool.test.ts` builds the Go gateway; without Go installed
-  that one integration test is skipped in CI terms but fails locally — see
-  the test itself for the guard.
+  shell. Without either, two symlink tests in `tests/security.test.ts` skip.
+  To run them, enable **Settings → Privacy & security → For developers →
+  Developer Mode**, or run the tests from an elevated terminal. CI always
+  runs them.
+- `tests/provider-pool.test.ts` builds the Go gateway in one integration
+  test. Without Go on `PATH` that test skips locally; CI installs Go and
+  always runs it.
 - The Rust sidecar is exercised via `bun run core:test`
   (`cargo test --manifest-path crates/rotation-core/Cargo.toml`).
 
@@ -66,7 +68,7 @@ Architecture background: [docs/architecture.md](docs/architecture.md) and
 1. Fork the repo and create a topic branch from `main`
    (`feat/…`, `fix/…`, `docs/…`, `test/…`).
 2. Keep the change focused — one concern per PR. Small, well-tested PRs are
-   merged fastest.
+   the easiest to review.
 3. Run `bun run typecheck` and the tests relevant to your change
    (`bun test tests/<file>.test.ts`).
 4. If you touch the Studio UI strings, update **all four locales** in

@@ -2,17 +2,18 @@
 
 ## Supported versions
 
-Only the latest release on `main` is supported with security fixes. Please
-reproduce issues against the newest code before reporting.
+Gemination is released as source from `main`. Security fixes go to `main`
+and ship in a later release; earlier releases are not patched separately.
+Please reproduce issues against the latest release or `main` before reporting.
 
 ## Reporting a vulnerability
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
-Instead, use GitHub's private vulnerability reporting:
-
-1. Go to the repository's **Security** tab.
-2. Choose **Report a vulnerability** and fill in the advisory form.
+Instead, report it privately through GitHub's private vulnerability
+reporting: open the repository's **Security** tab, choose **Report a
+vulnerability**, and fill in the advisory form. Only you and the repository's
+maintainers can see the report.
 
 Please include:
 
@@ -21,8 +22,8 @@ Please include:
 - Reproduction steps and expected vs. actual behavior.
 - Impact assessment, if you have one.
 
-We will acknowledge receipt, investigate, and coordinate a fix and disclosure
-timeline with you. Please do not test against systems you do not own, and do
+Questions, the fix and the disclosure date are handled with you in that
+private advisory. Please do not test against systems you do not own, and do
 not access other users' data.
 
 ## Scope notes
