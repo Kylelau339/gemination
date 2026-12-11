@@ -178,6 +178,11 @@ test("an explicit second CDP attachment does not create a second auth owner", as
   } finally { dispose(); }
 });
 
+// This test and the two bound login tests below each run the Windows profile
+// check twice. It is a PowerShell process that a busy CI runner can take seconds
+// to start, and each run stops itself after 30 s with a slow-check error. The
+// budget covers both runs, so a slow check fails with that error; a hang fails
+// at the budget.
 test("profile preflight checks ownership without creating parents or claiming an empty profile", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gemination-profile-preflight-"));
   try {
@@ -200,7 +205,7 @@ test("profile preflight checks ownership without creating parents or claiming an
       expect(existsSync(join(empty, profileMarker))).toBe(false);
     }
   } finally { await removeMockCliDir(dir); }
-});
+}, 65_000);
 
 test.skipIf(process.platform === "win32")("the pipe verifies actual proxy argv and strips secrets from the browser environment", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gemination-proxy-commandline-"));
@@ -275,7 +280,7 @@ test("bound login stays owned until all windows close and restores cancellation 
     for (const [name, value] of Object.entries(previous)) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }
     await removeMockCliDir(dir);
   }
-});
+}, 65_000);
 
 test("cancelling bound login closes its owned browser even during navigation", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gemination-bound-login-cancel-"));
@@ -301,4 +306,4 @@ test("cancelling bound login closes its owned browser even during navigation", a
     for (const [name, value] of Object.entries(previous)) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }
     await removeMockCliDir(dir);
   }
-});
+}, 65_000);

@@ -209,6 +209,7 @@ test("pool serve sends one bounded private stdin bootstrap and no member secrets
   expect(readFileSync(path, "utf8")).not.toContain("private-proxy-value");
 }, 60_000);
 
+// Each case starts the real CLI, like the other CLI tests in this file.
 test.each([
   ["validate", "--pool"], ["validate", "--pool", "a", "--pool", "b"],
   ["serve", "--account", "alpha"], ["build-browser", "--pool", "pool.json"],
@@ -217,7 +218,7 @@ test.each([
   const result = command(args);
   expect(result.exitCode).toBe(1);
   expect(existsSync(join(root, "provider"))).toBe(false);
-});
+}, 30_000);
 
 test("proxy settings on Aside or stock mode fail closed before downloading or launching", () => {
   for (const env of [{}, { GEMINATION_ASIDE_PROFILE: "aside", GEMINATION_GOOGLE_ACCOUNT: "aside@example.test" }]) {
@@ -283,9 +284,11 @@ test("real pool-status CLI authenticates, strips private fields and refuses redi
   } finally { server.stop(true); }
 }, 30_000);
 
-test("real CLI bootstrap starts the Go pool, authenticates status and cleans up its owned process", async () => {
-  const go = Bun.which("go");
-  if (!go) throw new Error("This integration test requires the existing Go toolchain.");
+// CI installs Go, so CI always runs this test; a host without Go skips it.
+const goToolchain = Bun.which("go");
+test.skipIf(!goToolchain && process.env.CI !== "true")("real CLI bootstrap starts the Go pool, authenticates status and cleans up its owned process", async () => {
+  const go = goToolchain;
+  if (!go) throw new Error("CI requires the Go toolchain for this integration test.");
   const directory = join(root, "provider");
   mkdirSync(directory, { mode: 0o700 });
   const binary = join(directory, browserFilename);
