@@ -27,9 +27,10 @@ function ignoresCase(parent: string): boolean {
 
 // Windows without Developer Mode (or an elevated shell) cannot create
 // symlinks: symlinkSync throws EPERM before the assertion under test runs.
-// Probe once so those two tests skip instead of failing; junctions (which
-// need no privilege) are unaffected elsewhere in this file.
-const symlinkCapable = canCreateSymlink(tmpdir());
+// Probe once so those two tests skip on such a host; junctions (which need no
+// privilege) are unaffected elsewhere in this file. CI runners can create
+// symlinks, so CI always runs both tests.
+const symlinkCapable = process.env.CI === "true" || canCreateSymlink(tmpdir());
 function canCreateSymlink(parent: string): boolean {
   const probe = mkdtempSync(join(parent, "gemination-symlink-probe-"));
   try {
