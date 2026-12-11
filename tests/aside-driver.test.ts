@@ -5194,6 +5194,7 @@ async function runDriver(aside: string, prompt: string, allowResend = true, opti
   return { raw, error: error.trim(), code };
 }
 
+// Starts the driver and a mock Aside process, like the driver tests below.
 test("rereads shared cooldown after delayed picker verification and before dispatch", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gemination-picker-cooldown-"));
   const cooldownPath = join(dir, "network");
@@ -5215,7 +5216,7 @@ test("rereads shared cooldown after delayed picker verification and before dispa
   } finally {
     await removeMockCliDir(dir);
   }
-});
+}, 12_000);
 
 test.each([
   { disconnect: false, refused: false }, { disconnect: true, refused: false }, { disconnect: true, refused: true },

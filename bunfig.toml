@@ -1,7 +1,0 @@
-# Bun test defaults. Windows CI runners spawn real CLI processes and are
-# routinely 5-10x slower than a warm dev machine, so the 5s default times out
-# (see PR #25/#27 Windows failures). 30000ms matches the explicit per-test
-# timeouts already used in tests/provider-pool.test.ts (30_000 / 60_000) and
-# tests/browser-proxy.test.ts (30_000); per-test timeouts still win when set.
-[test]
-timeout = 30000
