@@ -10,7 +10,9 @@ model gateway. This guide explains how to set up, test, and submit changes.
 - **Bun 1.4+** — <https://bun.sh> (the only JavaScript runtime requirement)
 - **Go** (only for the browser-gateway tests in
   `providers/gemini-web2api-go/browser/`; CI installs it automatically)
-- **Rust / Cargo** (only for `crates/rotation-core/`; CI builds it)
+- **Rust / Cargo** to build the `crates/rotation-core/` sidecar, which the
+  Bun suite needs. The suite builds it on first use; `bun run core:build`
+  builds it ahead of time. CI builds it before the suite.
 - A Chromium-family browser (Chrome, Edge, Brave, or Chromium) — needed only
   for the browser-driven tests; see "Running the tests" below.
 
@@ -38,8 +40,9 @@ Notes for local runs:
   installed. CI sets it to `chrome` (macOS/Linux) or `chrome,edge` (Windows).
 - On Windows, creating symlinks requires Developer Mode or an elevated
   shell. Without either, two symlink tests in `tests/security.test.ts` skip.
-  To run them, enable **Settings → Privacy & security → For developers →
-  Developer Mode**, or run the tests from an elevated terminal. CI always
+  To run them, turn on
+  [Developer Mode](https://learn.microsoft.com/windows/advanced-settings/developer-mode)
+  in Windows Settings, or run the tests from an elevated terminal. CI always
   runs them.
 - `tests/provider-pool.test.ts` builds the Go gateway in one integration
   test. Without Go on `PATH` that test skips locally; CI installs Go and
@@ -80,13 +83,14 @@ Architecture background: [docs/architecture.md](docs/architecture.md) and
 
 ## Commit style
 
-Recent history uses Conventional Commits with a scope, e.g.:
+Please use Conventional Commits with a scope where one fits, as most recent
+commits do, e.g.:
 
-- `feat(tools): add pre-mutation file snapshots, undo_file tool`
-- `fix(security,gateway,undo): harden multi-step undo, ...`
+- `fix(aside): read a displayed prompt line Gemini now marks aria-hidden`
 - `test(provider): normalize Windows preflight fixture paths`
+- `i18n(zh-TW): polish idle-state wording and document/page terms`
 
-Please follow the same shape: `<type>(<scope>): <imperative summary>`.
+The shape is `<type>(<scope>): <imperative summary>`.
 
 ## Pull requests
 

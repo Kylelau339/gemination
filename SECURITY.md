@@ -11,9 +11,9 @@ Please reproduce issues against the latest release or `main` before reporting.
 **Do not open a public GitHub issue for security vulnerabilities.**
 
 Instead, report it privately through GitHub's private vulnerability
-reporting: open the repository's **Security** tab, choose **Report a
-vulnerability**, and fill in the advisory form. Only you and the repository's
-maintainers can see the report.
+reporting: [open a private report](https://github.com/remorser58/gemination/security/advisories/new)
+(the repository's security tab, **Report a vulnerability**) and fill in the
+advisory form. Only you and the repository's maintainers can see the report.
 
 Please include:
 
