@@ -209,6 +209,7 @@ test("pool serve sends one bounded private stdin bootstrap and no member secrets
   expect(readFileSync(path, "utf8")).not.toContain("private-proxy-value");
 }, 60_000);
 
+// Each case starts the real CLI, like the other CLI tests in this file.
 test.each([
   ["validate", "--pool"], ["validate", "--pool", "a", "--pool", "b"],
   ["serve", "--account", "alpha"], ["build-browser", "--pool", "pool.json"],
@@ -217,7 +218,7 @@ test.each([
   const result = command(args);
   expect(result.exitCode).toBe(1);
   expect(existsSync(join(root, "provider"))).toBe(false);
-});
+}, 30_000);
 
 test("proxy settings on Aside or stock mode fail closed before downloading or launching", () => {
   for (const env of [{}, { GEMINATION_ASIDE_PROFILE: "aside", GEMINATION_GOOGLE_ACCOUNT: "aside@example.test" }]) {
