@@ -25,6 +25,26 @@ function ignoresCase(parent: string): boolean {
   return !supportsCaseCollisions(parent);
 }
 
+// Windows without Developer Mode (or an elevated shell) cannot create
+// symlinks: symlinkSync throws EPERM before the assertion under test runs.
+// Probe once so those two tests skip on such a host; junctions (which need no
+// privilege) are unaffected elsewhere in this file. CI runners can create
+// symlinks, so CI always runs both tests.
+const symlinkCapable = process.env.CI === "true" || canCreateSymlink(tmpdir());
+function canCreateSymlink(parent: string): boolean {
+  const probe = mkdtempSync(join(parent, "gemination-symlink-probe-"));
+  try {
+    symlinkSync(join(probe, "target"), join(probe, "link"));
+    return true;
+  } catch (error) {
+    // Only a refused privilege means the host cannot create symlinks.
+    if ((error as NodeJS.ErrnoException).code === "EPERM") return false;
+    throw error;
+  } finally {
+    rmSync(probe, { recursive: true, force: true });
+  }
+}
+
 beforeEach(() => {
   workspaceDir = realpathSync(mkdtempSync(join(tmpdir(), "gemination-sec-ws-")));
   outsideDir = realpathSync(mkdtempSync(join(tmpdir(), "gemination-sec-out-")));
@@ -128,7 +148,7 @@ describe("resolveSafePath", () => {
     }
   });
 
-  test("blocks symlink pointing outside workspace root", () => {
+  test.skipIf(!symlinkCapable)("blocks symlink pointing outside workspace root", () => {
     const linkPath = join(workspaceDir, "escape-link");
     symlinkSync(outsideDir, linkPath);
     expect(() =>
@@ -136,7 +156,7 @@ describe("resolveSafePath", () => {
     ).toThrow(SecurityError);
   });
 
-  test("blocks dangling symlink pointing outside workspace root even with allowMissingLeaf", () => {
+  test.skipIf(!symlinkCapable)("blocks dangling symlink pointing outside workspace root even with allowMissingLeaf", () => {
     const danglingTarget = join(outsideDir, "does-not-exist-yet", "secret.txt");
     const danglingLink = join(workspaceDir, "dangling-out");
     symlinkSync(danglingTarget, danglingLink);
